@@ -24,7 +24,7 @@ jobs:
           gradle-version: wrapper
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: gradle assembleAospWithoutQuickstepDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
