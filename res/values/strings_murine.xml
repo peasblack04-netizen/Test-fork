@@ -181,6 +181,11 @@
     <string name="app_info_copied_toast">Copied to clipboard</string>
     <string name="app_info_icon_pack_show_all">Show all packs</string>
     <string name="app_info_edit_label">Edit label</string>
+    <string name="app_info_edit_icon">Edit icon</string>
+    <string name="app_info_choose_photo">Choose photo</string>
+    <string name="app_info_reset_icon">Reset icon to default</string>
+    <string name="app_info_custom_photo">Custom photo</string>
+    <string name="app_info_photo_access_error">Could not keep access to the selected photo. Please choose another image.</string>
 
     <!-- Per-app custom icon picker -->
     <string name="icon_picker_search_hint">Search icons...</string>

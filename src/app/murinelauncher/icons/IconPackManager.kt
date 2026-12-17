@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.SystemClock
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -24,6 +25,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.util.Log
 import androidx.core.content.res.ResourcesCompat
 import app.lawnchair.icons.ClockMetadata
 import app.murinelauncher.theme.ThemeOverride
@@ -51,7 +53,10 @@ import kotlin.text.clear
  * checked before the global pack in [getIconForComponent].
  */
 object IconPackManager {
+    private const val TAG = "IconPackManager"
     const val PREFS_DB_ICON_OVERRIDE = "app.murinelauncher.ICON_OVERRIDE_DATABASE"
+    private const val PREFS_DB_PHOTO_ICON_OVERRIDE =
+        "app.murinelauncher.PHOTO_ICON_OVERRIDE_DATABASE"
     const val PREF_ICON_PACK = "pref_icon_pack"
     const val PREF_ICON_PACK_SYSTEM_ONLY = "pref_icon_pack_system_only"
     const val PREF_ICON_PACK_IGNORE_SHAPE = "pref_icon_pack_ignore_shape"
@@ -139,6 +144,8 @@ object IconPackManager {
     // Per-component icon pack overrides
 
     private fun componentPrefs(context: Context) = context.getSharedPreferences(PREFS_DB_ICON_OVERRIDE, Context.MODE_PRIVATE)
+    private fun photoComponentPrefs(context: Context) =
+        context.getSharedPreferences(PREFS_DB_PHOTO_ICON_OVERRIDE, Context.MODE_PRIVATE)
 
     /**
      * Returns the raw icon pack override value for a specific component, or null if using global;
@@ -161,6 +168,13 @@ object IconPackManager {
     fun getComponentCustomIcon(context: Context, componentKey: String): String? =
         getComponentOverride(context, componentKey)?.let { customIconOf(it) }
 
+    fun getComponentPhotoIcon(context: Context, componentKey: String): String? =
+        photoComponentPrefs(context).getString(componentKey, null)
+
+    fun hasComponentIconOverride(context: Context, componentKey: String): Boolean =
+        getComponentOverride(context, componentKey) != null
+                || getComponentPhotoIcon(context, componentKey) != null
+
     /**
      * Sets the icon pack override for a specific component;
      * Pass [SYSTEM_ICON_PACK] to force system icons regardless of global pack.
@@ -168,6 +182,7 @@ object IconPackManager {
      */
     @JvmOverloads
     fun setComponentOverride(context: Context, componentKey: String, packPackage: String, drawableName: String? = null) {
+        setComponentPhotoOverride(context, componentKey, null)
         val value = if (drawableName != null) "$packPackage$CUSTOM_ICON_SEPARATOR$drawableName" else packPackage
         componentPrefs(context).edit().putString(componentKey, value).apply()
         if (drawableName != null) seedOverrideCache(componentKey, packPackage, drawableName)
@@ -179,6 +194,29 @@ object IconPackManager {
      */
     fun resetComponentOverride(context: Context, componentKey: String) {
         componentPrefs(context).edit().remove(componentKey).apply()
+        setComponentPhotoOverride(context, componentKey, null)
+        evictComponentFromOverrideCache(componentKey)
+    }
+
+    fun setComponentPhotoOverride(context: Context, componentKey: String, uri: String?) {
+        val photoPrefs = photoComponentPrefs(context)
+        val previous = photoPrefs.getString(componentKey, null)
+        if (previous != null && previous != uri) {
+            try {
+                context.contentResolver.releasePersistableUriPermission(
+                    android.net.Uri.parse(previous),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Unable to release previous custom icon URI permission", e)
+            }
+        }
+        if (uri == null) {
+            photoPrefs.edit().remove(componentKey).apply()
+        } else {
+            componentPrefs(context).edit().remove(componentKey).apply()
+            photoPrefs.edit().putString(componentKey, uri).apply()
+        }
         evictComponentFromOverrideCache(componentKey)
     }
 
@@ -669,6 +707,9 @@ object IconPackManager {
         IconPackProgress.tick()
         // Check per-component override first
         val componentKey = componentName.flattenToString()
+        getComponentPhotoIcon(context, componentKey)?.let { uri ->
+            loadPhotoIcon(context, uri, iconDpi)?.let { return it }
+        }
         val override = getComponentOverride(context, componentKey)
         if (override != null) {
             if (override == SYSTEM_ICON_PACK) return null // forced system icon
@@ -691,6 +732,38 @@ object IconPackManager {
 
         val data = ensureDataLoaded(context, pack)
         return loadResolvedIcon(context, pack, data, componentName.flattenToString(), iconDpi)
+    }
+
+    private fun loadPhotoIcon(context: Context, uri: String, iconDpi: Int): Drawable? {
+        return try {
+            val parsedUri = android.net.Uri.parse(uri)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(parsedUri)?.use {
+                BitmapFactory.decodeStream(it, null, bounds)
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                Log.w(TAG, "Custom icon URI contains no decodable image: $uri")
+                return null
+            }
+            val targetSize = (iconDpi * 48 / 160).coerceAtLeast(1)
+            val sampleSize = Integer.highestOneBit(
+                (maxOf(bounds.outWidth, bounds.outHeight) / targetSize).coerceAtLeast(1)
+            ).coerceAtLeast(1)
+            val bitmap = context.contentResolver.openInputStream(parsedUri)?.use {
+                BitmapFactory.decodeStream(
+                    it,
+                    null,
+                    BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                )
+            } ?: run {
+                Log.w(TAG, "Unable to decode custom icon URI: $uri")
+                return null
+            }
+            BitmapDrawable(context.resources, bitmap)
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to load custom icon URI: $uri", e)
+            null
+        }
     }
 
     /**
