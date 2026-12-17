@@ -181,6 +181,11 @@
     <string name="app_info_copied_toast">Copiato negli appunti</string>
     <string name="app_info_icon_pack_show_all">Mostra tutti</string>
     <string name="app_info_edit_label">Modifica etichetta</string>
+    <string name="app_info_edit_icon">Modifica icona</string>
+    <string name="app_info_choose_photo">Scegli una foto</string>
+    <string name="app_info_reset_icon">Ripristina icona predefinita</string>
+    <string name="app_info_custom_photo">Foto personalizzata</string>
+    <string name="app_info_photo_access_error">Impossibile mantenere l’accesso alla foto selezionata. Scegli un’altra immagine.</string>
 
     <!-- Per-app custom icon picker -->
     <string name="icon_picker_search_hint">Cerca icone...</string>

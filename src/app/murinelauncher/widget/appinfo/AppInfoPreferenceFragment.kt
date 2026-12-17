@@ -3,6 +3,7 @@ package app.murinelauncher.widget.appinfo
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.view.ContextThemeWrapper
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
@@ -15,6 +16,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.preference.EditTextPreference
@@ -51,6 +54,27 @@ class AppInfoPreferenceFragment : SettingsBasePreferenceFragment() {
     private var themedContext: Context? = null
     private var editLabelPref: EditTextPreference? = null
     private var originalLabel: CharSequence = ""
+    private var resetIconPref: Preference? = null
+
+    private val pickPhoto = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        val compKey = componentKey ?: return@registerForActivityResult
+        try {
+            ctx.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (e: SecurityException) {
+            Toast.makeText(ctx, R.string.app_info_photo_access_error, Toast.LENGTH_LONG).show()
+            return@registerForActivityResult
+        }
+        IconPackManager.setComponentPhotoOverride(ctx, compKey, uri.toString())
+        updateIconPackSummary(ctx, compKey)
+        packageName?.let { refreshIconForPackage(ctx, it) }
+    }
 
     var onLabelEdited: ((CharSequence) -> Unit)? = null
 
@@ -140,6 +164,7 @@ class AppInfoPreferenceFragment : SettingsBasePreferenceFragment() {
 
         // Icon pack
         setupIconPackPreference(ctx, screen)
+        setupCustomPhotoPreference(ctx, screen)
         // Edit label
         setupEditLabelPreference(ctx, screen)
     }
@@ -179,6 +204,28 @@ class AppInfoPreferenceFragment : SettingsBasePreferenceFragment() {
     private lateinit var entries: List<IconPackInfo>
     private var iconPackPref: IconPickerPreference? = null
 
+    private fun setupCustomPhotoPreference(ctx: Context, screen: PreferenceScreen) {
+        val compKey = componentKey ?: return
+        val pkg = packageName ?: return
+        screen.findPreference<Preference>(KEY_PHOTO_ICON)?.setOnPreferenceClickListener {
+            pickPhoto.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+            true
+        }
+        resetIconPref = screen.findPreference<Preference>(KEY_RESET_ICON)
+        resetIconPref?.apply {
+            isVisible = IconPackManager.hasComponentIconOverride(ctx, compKey)
+            setOnPreferenceClickListener {
+                IconPackManager.resetComponentOverride(ctx, compKey)
+                updateIconPackSummary(ctx, compKey)
+                isVisible = false
+                refreshIconForPackage(ctx, pkg)
+                true
+            }
+        }
+    }
+
     private fun setupIconPackPreference(ctx: Context, screen: PreferenceScreen) {
         val compKey = componentKey ?: return
         val pkg = packageName ?: return
@@ -203,9 +250,17 @@ class AppInfoPreferenceFragment : SettingsBasePreferenceFragment() {
             else -> entries.firstOrNull { it.packageName == overridePack }?.label ?: overridePack
         }
         val customIcon = IconPackManager.getComponentCustomIcon(ctx, compKey)
-        iconPackPref?.summary = if (customIcon != null) "$packLabel • $customIcon" else packLabel
+        val photoIcon = IconPackManager.getComponentPhotoIcon(ctx, compKey)
+        iconPackPref?.summary = when {
+            photoIcon != null -> ctx.getString(R.string.app_info_custom_photo)
+            customIcon != null -> "$packLabel • $customIcon"
+            else -> packLabel
+        }
         // Custom icon picking only makes sense for a real icon pack
-        iconPackPref?.pickButtonVisible = overridePack != null && overridePack != IconPackManager.SYSTEM_ICON_PACK
+        iconPackPref?.pickButtonVisible = photoIcon == null
+                && overridePack != null
+                && overridePack != IconPackManager.SYSTEM_ICON_PACK
+        resetIconPref?.isVisible = IconPackManager.hasComponentIconOverride(ctx, compKey)
     }
 
     private fun showIconPickerSheet(ctx: Context, compKey: String, pkg: String) {
@@ -351,6 +406,8 @@ class AppInfoPreferenceFragment : SettingsBasePreferenceFragment() {
         private const val KEY_LAST_UPDATE = "pref_app_info_last_update"
         private const val KEY_SOURCE = "pref_app_info_source"
         private const val KEY_ICON_PACK = "pref_app_info_icon_pack"
+        private const val KEY_PHOTO_ICON = "pref_app_info_photo_icon"
+        private const val KEY_RESET_ICON = "pref_app_info_reset_icon"
         private const val KEY_EDIT_LABEL = "pref_app_info_edit_label"
 
         private val COPYABLE_KEYS = setOf(KEY_PACKAGE, KEY_VERSION, KEY_LAST_UPDATE, KEY_SOURCE)

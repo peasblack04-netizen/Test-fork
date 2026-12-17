@@ -149,6 +149,28 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
 
     public static final Factory<ActivityContext> APP_INFO = AppInfo::new;
 
+    public static final Factory<ActivityContext> EDIT_ICON = (context, itemInfo, originalView) -> {
+        if (!(context instanceof BaseActivity)
+                || itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+                || itemInfo.getTargetComponent() == null) {
+            return null;
+        }
+        return new EditIcon(context, itemInfo, originalView);
+    };
+
+    private static class EditIcon<T extends ActivityContext> extends SystemShortcut<T> {
+        EditIcon(T target, ItemInfo itemInfo, @NonNull View originalView) {
+            super(R.drawable.ic_edit_icon, R.string.app_info_edit_icon, target, itemInfo,
+                    originalView);
+        }
+
+        @Override
+        public void onClick(View view) {
+            AbstractFloatingView.closeAllOpenViews(mTarget);
+            AppInfoBottomSheet.show((BaseActivity) mTarget, mItemInfo);
+        }
+    }
+
     public static class AppInfo<T extends ActivityContext> extends SystemShortcut<T>
             implements View.OnLongClickListener {
 
