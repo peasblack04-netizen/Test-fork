@@ -350,10 +350,18 @@ public class SystemShortcutTest {
 
     @Test
     @DisableFlags(FLAG_ENABLE_PRIVATE_SPACE)
-    public void testUninstallGetShortcutWithPrivateSpaceOff() {
+    public void testUninstallGetShortcutForRegularAppWithPrivateSpaceOff() {
+        mAppInfo = new AppInfo();
+        mAppInfo.user = MAIN_HANDLE;
+        mAppInfo.itemType = ITEM_TYPE_APPLICATION;
+        mAppInfo.intent = mIntent;
+        mAppInfo.componentName = new ComponentName(mTestContext, getClass());
+        when(mLauncherActivityInfo.getComponentName()).thenReturn(mAppInfo.componentName);
+        mApplicationInfo.flags = 0;
+
         SystemShortcut systemShortcut = SystemShortcut.UNINSTALL_APP.getShortcut(
-                mTestContext, null, mView);
-        Assert.assertNull(systemShortcut);
+                mTestContext, mAppInfo, mView);
+        Assert.assertNotNull(systemShortcut);
     }
 
     @Test
@@ -361,12 +369,17 @@ public class SystemShortcutTest {
     public void testUninstallGetShortcutWithNonPrivateItemInfo() {
         mAppInfo = new AppInfo();
         mAppInfo.user = MAIN_HANDLE;
+        mAppInfo.itemType = ITEM_TYPE_APPLICATION;
+        mAppInfo.intent = mIntent;
+        mAppInfo.componentName = new ComponentName(mTestContext, getClass());
         when(mUserIconInfo.isPrivate()).thenReturn(false);
+        when(mLauncherActivityInfo.getComponentName()).thenReturn(mAppInfo.componentName);
+        mApplicationInfo.flags = 0;
 
         SystemShortcut systemShortcut = SystemShortcut.UNINSTALL_APP.getShortcut(
                 mTestContext, mAppInfo, mView);
         verify(mUserIconInfo).isPrivate();
-        Assert.assertNull(systemShortcut);
+        Assert.assertNotNull(systemShortcut);
     }
 
     @Test
