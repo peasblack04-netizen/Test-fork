@@ -320,8 +320,9 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val HOTSEAT_GRID_COLUMNS =
             backedUpItem(SettingsHomeFragment.HOTSEAT_GRID_COLUMNS, Int::class.java) { c ->
-                val isTablet = c.resources.configuration.smallestScreenWidthDp
-                        >= WindowManagerProxy.MIN_TABLET_WIDTH
+                val isTablet =
+                    c.resources.configuration.smallestScreenWidthDp >=
+                        WindowManagerProxy.MIN_TABLET_WIDTH
                 defaultHotseatGridColumns(isTablet)
             }
         @JvmField
