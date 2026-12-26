@@ -395,47 +395,45 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
 
     public static final Factory<ActivityContext> UNINSTALL_APP =
             (activityContext, itemInfo, originalView) -> {
-                if (originalView == null) {
+                if (originalView == null || itemInfo == null) {
                     return null;
                 }
-                if (!Flags.enablePrivateSpace()) {
-                    return null;
-                }
-                if (!UserCache.INSTANCE.get(originalView.getContext()).getUserInfo(
-                        itemInfo.user).isPrivate()) {
-                    // If app is not Private Space app.
-                    return null;
-                }
+                boolean isPrivateProfileApp = Flags.enablePrivateSpace()
+                        && UserCache.INSTANCE.get(originalView.getContext())
+                                .getUserInfo(itemInfo.user).isPrivate();
                 ComponentName cn = SecondaryDropTarget.getUninstallTarget(originalView.getContext(),
                         itemInfo);
                 if (cn == null) {
-                    // If component name is null, don't show uninstall shortcut.
-                    // System apps will have component name as null.
+                    // System apps and non-application items do not have an uninstall target.
                     return null;
                 }
-                return new UninstallApp(activityContext, itemInfo, originalView, cn);
+                return new UninstallApp(
+                        activityContext, itemInfo, originalView, cn, isPrivateProfileApp);
             };
 
     private static class UninstallApp<T extends ActivityContext> extends SystemShortcut<T> {
         @NonNull ComponentName mComponentName;
+        private final boolean mIsPrivateProfileApp;
 
         UninstallApp(T target, ItemInfo itemInfo, @NonNull View originalView,
-                @NonNull ComponentName cn) {
+                @NonNull ComponentName cn, boolean isPrivateProfileApp) {
             super(R.drawable.ic_uninstall_no_shadow,
                     R.string.uninstall_private_system_shortcut_label, target,
                     itemInfo, originalView);
             mComponentName = cn;
-
+            mIsPrivateProfileApp = isPrivateProfileApp;
         }
 
         @Override
         public void onClick(View view) {
             dismissTaskMenuView();
             SecondaryDropTarget.performUninstall(view.getContext(), mComponentName, mItemInfo);
-            mTarget.getStatsLogManager()
-                    .logger()
-                    .withItemInfo(mItemInfo)
-                    .log(LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP);
+            if (mIsPrivateProfileApp) {
+                mTarget.getStatsLogManager()
+                        .logger()
+                        .withItemInfo(mItemInfo)
+                        .log(LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP);
+            }
         }
     }
 
