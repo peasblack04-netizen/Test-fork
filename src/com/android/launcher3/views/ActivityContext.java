@@ -520,7 +520,8 @@ public interface ActivityContext extends SavedStateRegistryOwner {
 
     default CellPosMapper getCellPosMapper() {
         DeviceProfile dp = getDeviceProfile();
-        return new CellPosMapper(dp.isVerticalBarLayout(), dp.numShownHotseatIcons);
+        return new CellPosMapper(dp.isVerticalBarLayout(), dp.getHotseatGridRows(),
+                dp.getHotseatGridColumns());
     }
 
     /** Set to manage objects that can be cleaned up along with the context */

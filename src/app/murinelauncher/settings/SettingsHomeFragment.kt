@@ -34,6 +34,9 @@ public final class SettingsHomeFragment: AbstractSettingsFragment() {
         const val FIXED_LANDSCAPE_MODE: String = "pref_fixed_landscape_mode"
         const val GRID_SIZE_WIDTH: String = "pref_grid_size_width"
         const val GRID_SIZE_HEIGHT: String = "pref_grid_size_height"
+        const val HOTSEAT_GRID_ROWS: String = "pref_hotseat_grid_rows"
+        const val HOTSEAT_GRID_COLUMNS: String = "pref_hotseat_grid_columns"
+        const val IMMERSIVE_MODE: String = "pref_immersive_mode"
         const val LOCK_HOME_SCREEN: String = "pref_lock_home_screen"
         const val DOUBLE_TAP_TO_SLEEP: String = "pref_double_tap_to_sleep"
         const val SWIPE_DOWN_NOTIFICATIONS: String = "pref_swipe_down_notifications"
@@ -107,6 +110,14 @@ public final class SettingsHomeFragment: AbstractSettingsFragment() {
             }
             GRID_SIZE_HEIGHT -> {
                 preference.setDefaultValue(LauncherPrefs.defaultGridHeight(isTablet))
+                return true
+            }
+            HOTSEAT_GRID_ROWS -> {
+                preference.setDefaultValue(1)
+                return true
+            }
+            HOTSEAT_GRID_COLUMNS -> {
+                preference.setDefaultValue(LauncherPrefs.defaultHotseatGridColumns(isTablet))
                 return true
             }
             DOUBLE_TAP_TO_SLEEP -> {

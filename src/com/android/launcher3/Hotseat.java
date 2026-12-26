@@ -128,14 +128,18 @@ public class Hotseat extends CellLayout implements Insettable {
      * Returns orientation specific cell X given invariant order in the hotseat
      */
     public int getCellXFromOrder(int rank) {
-        return mHasVerticalHotseat ? 0 : rank;
+        int columns = getCountX();
+        int rows = getCountY();
+        return mHasVerticalHotseat ? rank / rows : rank % columns;
     }
 
     /**
      * Returns orientation specific cell Y given invariant order in the hotseat
      */
     public int getCellYFromOrder(int rank) {
-        return mHasVerticalHotseat ? (getCountY() - (rank + 1)) : 0;
+        int columns = getCountX();
+        int rows = getCountY();
+        return mHasVerticalHotseat ? rows - (rank % rows) - 1 : rows - (rank / columns) - 1;
     }
 
     boolean isHasVerticalHotseat() {
@@ -170,11 +174,7 @@ public class Hotseat extends CellLayout implements Insettable {
         }
 
         resetCellSize(dp);
-        if (hasVerticalHotseat) {
-            setGridSize(1, dp.numShownHotseatIcons);
-        } else {
-            setGridSize(dp.numShownHotseatIcons, 1);
-        }
+        setGridSize(dp.getHotseatGridColumns(), dp.getHotseatGridRows());
     }
 
     /**

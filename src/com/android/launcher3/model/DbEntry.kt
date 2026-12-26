@@ -21,6 +21,7 @@ import android.util.Log
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherSettings.Favorites.CELLX
 import com.android.launcher3.LauncherSettings.Favorites.CELLY
+import com.android.launcher3.LauncherSettings.Favorites.CONTAINER
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
 import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APP_PAIR
@@ -65,6 +66,7 @@ class DbEntry : ItemInfo(), Comparable<DbEntry> {
      */
     fun updateContentValues(values: ContentValues) =
         values.apply {
+            put(CONTAINER, container)
             put(SCREEN, screenId)
             put(CELLX, cellX)
             put(CELLY, cellY)

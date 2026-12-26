@@ -32,6 +32,12 @@
         android:summary="@string/pref_lock_home_screen_summary"
         android:defaultValue="false"
         android:persistent="true" />
+    <SwitchPreferenceCompat
+        android:key="pref_immersive_mode"
+        android:title="@string/pref_immersive_mode_title"
+        android:summary="@string/pref_immersive_mode_summary"
+        android:defaultValue="false"
+        android:persistent="true" />
     <!--
       LAUNCHER_HOME_SCREEN_ROTATION_ENABLED(615)
       LAUNCHER_HOME_SCREEN_ROTATION_DISABLED(616)
@@ -77,6 +83,26 @@
                 app:showIncrementButtons="false"
                 app:showTicks="true">
             </app.murinelauncher.widget.CustomSeekBarPreference>
+        </com.android.settingslib.widget.ExpandablePreference>
+
+        <com.android.settingslib.widget.ExpandablePreference
+            android:title="@string/pref_dock_grid_size_title"
+            android:summary="@string/pref_dock_grid_size_desc">
+            <app.murinelauncher.widget.CustomSeekBarPreference
+                android:title="@string/pref_label_dock_columns"
+                android:key="pref_hotseat_grid_columns"
+                android:min="3"
+                android:max="10"
+                app:showIncrementButtons="false"
+                app:showTicks="true" />
+            <app.murinelauncher.widget.CustomSeekBarPreference
+                android:title="@string/pref_label_dock_rows"
+                android:key="pref_hotseat_grid_rows"
+                android:defaultValue="1"
+                android:min="1"
+                android:max="3"
+                app:showIncrementButtons="false"
+                app:showTicks="true" />
         </com.android.settingslib.widget.ExpandablePreference>
     </PreferenceCategory>
 

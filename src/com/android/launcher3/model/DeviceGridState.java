@@ -61,7 +61,7 @@ public class DeviceGridState implements Comparable<DeviceGridState> {
 
     public DeviceGridState(InvariantDeviceProfile idp) {
         mGridSizeString = String.format(Locale.ENGLISH, "%d,%d", idp.numColumns, idp.numRows);
-        mNumHotseat = idp.numDatabaseHotseatIcons;
+        mNumHotseat = idp.numDatabaseHotseatCells;
         mDeviceType = idp.deviceType;
         mDbFile = idp.dbFile;
         mGridType = idp.gridType;

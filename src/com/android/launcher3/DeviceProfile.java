@@ -641,7 +641,7 @@ public class DeviceProfile {
                 || inv.inlineQsb[INDEX_TWO_PANEL_LANDSCAPE]
                 : inv.inlineQsb[INDEX_DEFAULT] || inv.inlineQsb[INDEX_LANDSCAPE])
                 && hotseatQsbHeight > 0;
-        isQsbInline = isQsbInline(inv);
+        isQsbInline = inv.numHotseatRows == 1 && isQsbInline(inv);
 
         areNavButtonsInline = isTaskbarPresent && !isGestureMode;
         numShownHotseatIcons =
@@ -991,13 +991,17 @@ public class DeviceProfile {
         hotseatCellHeightPx = getIconSizeWithOverlap(hotseatIconSizePx);
 
         if (isVerticalBarLayout()) {
-            hotseatBarSizePx = hotseatIconSizePx + mHotseatBarEdgePaddingPx
-                    + mHotseatBarWorkspaceSpacePx;
+            int columns = getHotseatGridColumns();
+            hotseatBarSizePx = columns * hotseatIconSizePx
+                    + (columns - 1) * hotseatBorderSpace
+                    + mHotseatBarEdgePaddingPx + mHotseatBarWorkspaceSpacePx;
         } else if (isQsbInline) {
             hotseatBarSizePx = Math.max(hotseatIconSizePx, hotseatQsbVisualHeight)
                     + hotseatBarBottomSpacePx;
         } else {
-            hotseatBarSizePx = hotseatIconSizePx
+            int rows = getHotseatGridRows();
+            int gridHeight = rows == 1 ? hotseatIconSizePx : getHotseatGridHeightPx();
+            hotseatBarSizePx = gridHeight
                     + hotseatQsbSpace
                     + hotseatQsbVisualHeight
                     + hotseatBarBottomSpacePx;
@@ -2029,7 +2033,7 @@ public class DeviceProfile {
             hotseatBarPadding.set(
                     remainingSpaceOnSide + mInsets.left + workspacePadding.left
                             + cellLayoutPaddingPx.left,
-                    hotseatBarSizePx - hotseatBarBottomPadding - hotseatCellHeightPx,
+                    hotseatBarSizePx - hotseatBarBottomPadding - getHotseatGridHeightPx(),
                     remainingSpaceOnSide + mInsets.right + workspacePadding.right
                             + cellLayoutPaddingPx.right,
                     hotseatBarBottomPadding
@@ -2043,7 +2047,7 @@ public class DeviceProfile {
             // Center the QSB vertically with hotseat
             int hotseatBarBottomPadding = getHotseatBarBottomPadding();
             int hotseatBarTopPadding =
-                    hotseatBarSizePx - hotseatBarBottomPadding - hotseatCellHeightPx;
+                    hotseatBarSizePx - hotseatBarBottomPadding - getHotseatGridHeightPx();
 
             int hotseatWidth = getHotseatRequiredWidth();
             int startSpacing;
@@ -2073,7 +2077,7 @@ public class DeviceProfile {
             int iconExtraSpacePx = iconSizePx - getIconVisibleSizePx(iconSizePx);
             int sideSpacing = (availableWidthPx - (hotseatQsbWidth + iconExtraSpacePx)) / 2;
             hotseatBarPadding.set(sideSpacing,
-                    0,
+                    getHotseatGridTopPadding(),
                     sideSpacing,
                     getHotseatBarBottomPadding());
         } else {
@@ -2087,7 +2091,7 @@ public class DeviceProfile {
             hotseatBarPadding.set(
                     hotseatAdjustment + workspacePadding.left + cellLayoutPaddingPx.left
                             + mInsets.left,
-                    0,
+                    getHotseatGridTopPadding(),
                     hotseatAdjustment + workspacePadding.right + cellLayoutPaddingPx.right
                             + mInsets.right,
                     getHotseatBarBottomPadding());
@@ -2148,7 +2152,7 @@ public class DeviceProfile {
     public int getQsbOffsetY() {
         if (isQsbInline) {
             return getHotseatBarBottomPadding() - ((hotseatQsbHeight - hotseatCellHeightPx) / 2);
-        } else if (isTaskbarPresent) { // QSB on top
+        } else if (isTaskbarPresent || inv.numHotseatRows > 1) { // QSB on top
             return hotseatBarSizePx - hotseatQsbHeight + hotseatQsbShadowHeight;
         } else {
             return hotseatBarBottomSpacePx - hotseatQsbShadowHeight;
@@ -2159,6 +2163,9 @@ public class DeviceProfile {
      * Returns the number of pixels the hotseat is translated from the bottom of the screen.
      */
     private int getHotseatBarBottomPadding() {
+        if (inv.numHotseatRows > 1 && !isVerticalBarLayout()) {
+            return hotseatBarBottomSpacePx;
+        }
         if (isTaskbarPresent || isQsbInline) { // QSB on top or inline
             return hotseatBarBottomSpacePx - (Math.abs(hotseatCellHeightPx - iconSizePx) / 2);
         } else {
@@ -2264,6 +2271,25 @@ public class DeviceProfile {
      */
     public boolean isVerticalBarLayout() {
         return isLandscape && transposeLayoutWithOrientation;
+    }
+
+    public int getHotseatGridRows() {
+        return isVerticalBarLayout() ? inv.numHotseatColumns : inv.numHotseatRows;
+    }
+
+    public int getHotseatGridColumns() {
+        return isVerticalBarLayout() ? inv.numHotseatRows : inv.numHotseatColumns;
+    }
+
+    private int getHotseatGridHeightPx() {
+        int rows = getHotseatGridRows();
+        return rows * hotseatCellHeightPx + (rows - 1) * hotseatBorderSpace;
+    }
+
+    private int getHotseatGridTopPadding() {
+        return getHotseatGridRows() > 1
+                ? hotseatBarSizePx - getHotseatBarBottomPadding() - getHotseatGridHeightPx()
+                : 0;
     }
 
     public boolean isSeascape() {

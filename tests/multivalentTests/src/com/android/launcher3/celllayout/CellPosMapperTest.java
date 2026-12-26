@@ -147,6 +147,21 @@ public class CellPosMapperTest {
                 0, 5, 0, CONTAINER_HOTSEAT)).isEqualTo(new CellPos(0, 5, 0));
     }
 
+    @Test
+    public void testMapPresenterToModelMultiRowHotseat() {
+        CellPosMapper horizontalMapper = new CellPosMapper(false, 2, 3);
+        assertThat(horizontalMapper.mapPresenterToModel(
+                1, 0, 0, CONTAINER_HOTSEAT)).isEqualTo(new CellPos(1, 0, 4));
+        assertThat(horizontalMapper.mapModelToPresenter(
+                createInfo(4, 0, 4, CONTAINER_HOTSEAT))).isEqualTo(new CellPos(1, 0, 4));
+
+        CellPosMapper verticalMapper = new CellPosMapper(true, 3, 2);
+        assertThat(verticalMapper.mapPresenterToModel(
+                1, 1, 0, CONTAINER_HOTSEAT)).isEqualTo(new CellPos(1, 1, 4));
+        assertThat(verticalMapper.mapModelToPresenter(
+                createInfo(0, 4, 4, CONTAINER_HOTSEAT))).isEqualTo(new CellPos(1, 1, 4));
+    }
+
     private ItemInfo createInfo(int cellX, int cellY, int screen, int container) {
         ItemInfo info = new ItemInfo();
         info.cellX = cellX;

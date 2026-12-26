@@ -510,7 +510,11 @@ public class GridSizeMigrationDBController {
                             LauncherSettings.Favorites._ID,                  // 0
                             LauncherSettings.Favorites.ITEM_TYPE,            // 1
                             LauncherSettings.Favorites.INTENT,               // 2
-                            LauncherSettings.Favorites.SCREEN},              // 3
+                            LauncherSettings.Favorites.SCREEN,               // 3
+                            LauncherSettings.Favorites.SPANX,                 // 4
+                            LauncherSettings.Favorites.SPANY,                 // 5
+                            LauncherSettings.Favorites.APPWIDGET_PROVIDER,    // 6
+                            LauncherSettings.Favorites.APPWIDGET_ID},        // 7
                     LauncherSettings.Favorites.CONTAINER + " = "
                             + LauncherSettings.Favorites.CONTAINER_HOTSEAT);
 
@@ -518,13 +522,23 @@ public class GridSizeMigrationDBController {
             final int indexItemType = c.getColumnIndexOrThrow(LauncherSettings.Favorites.ITEM_TYPE);
             final int indexIntent = c.getColumnIndexOrThrow(LauncherSettings.Favorites.INTENT);
             final int indexScreen = c.getColumnIndexOrThrow(LauncherSettings.Favorites.SCREEN);
+            final int indexSpanX = c.getColumnIndexOrThrow(LauncherSettings.Favorites.SPANX);
+            final int indexSpanY = c.getColumnIndexOrThrow(LauncherSettings.Favorites.SPANY);
+            final int indexAppWidgetProvider = c.getColumnIndexOrThrow(
+                    LauncherSettings.Favorites.APPWIDGET_PROVIDER);
+            final int indexAppWidgetId = c.getColumnIndexOrThrow(
+                    LauncherSettings.Favorites.APPWIDGET_ID);
 
             IntArray entriesToRemove = new IntArray();
+            WidgetManagerHelper widgetManagerHelper = new WidgetManagerHelper(mContext);
             while (c.moveToNext()) {
                 DbEntry entry = new DbEntry();
                 entry.id = c.getInt(indexId);
                 entry.itemType = c.getInt(indexItemType);
+                entry.container = LauncherSettings.Favorites.CONTAINER_HOTSEAT;
                 entry.screenId = c.getInt(indexScreen);
+                entry.spanX = c.getInt(indexSpanX);
+                entry.spanY = c.getInt(indexSpanY);
 
                 try {
                     // calculate weight
@@ -532,6 +546,19 @@ public class GridSizeMigrationDBController {
                         case LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT:
                         case LauncherSettings.Favorites.ITEM_TYPE_APPLICATION: {
                             entry.mIntent = c.getString(indexIntent);
+                            break;
+                        }
+                        case LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET: {
+                            entry.mProvider = c.getString(indexAppWidgetProvider);
+                            entry.appWidgetId = c.getInt(indexAppWidgetId);
+                            ComponentName cn = ComponentName.unflattenFromString(entry.mProvider);
+                            LauncherAppWidgetProviderInfo pInfo = widgetManagerHelper
+                                    .getLauncherAppWidgetInfo(entry.appWidgetId, cn);
+                            Point spans = pInfo == null ? null : pInfo.getMinSpans();
+                            entry.minSpanX = spans != null && spans.x > 0
+                                    ? spans.x : entry.spanX;
+                            entry.minSpanY = spans != null && spans.y > 0
+                                    ? spans.y : entry.spanY;
                             break;
                         }
                         case LauncherSettings.Favorites.ITEM_TYPE_FOLDER: {
@@ -601,6 +628,7 @@ public class GridSizeMigrationDBController {
                 DbEntry entry = new DbEntry();
                 entry.id = c.getInt(indexId);
                 entry.itemType = c.getInt(indexItemType);
+                entry.container = LauncherSettings.Favorites.CONTAINER_DESKTOP;
                 entry.screenId = c.getInt(indexScreen);
                 mLastScreenId = Math.max(mLastScreenId, entry.screenId);
                 entry.cellX = c.getInt(indexCellX);
