@@ -171,6 +171,8 @@ import androidx.annotation.RequiresApi;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.os.BuildCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.tracing.Trace;
 import androidx.window.embedding.RuleController;
 
@@ -854,10 +856,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         if (FOLDABLE_SINGLE_PAGE.get() && mDeviceProfile.isTwoPanels) {
-            mCellPosMapper = new TwoPanelCellPosMapper(mDeviceProfile.inv.numColumns);
+            mCellPosMapper = new TwoPanelCellPosMapper(mDeviceProfile.inv.numColumns,
+                    mDeviceProfile.getHotseatGridRows(), mDeviceProfile.getHotseatGridColumns());
         } else {
             mCellPosMapper = new CellPosMapper(mDeviceProfile.isVerticalBarLayout(),
-                    mDeviceProfile.numShownHotseatIcons);
+                    mDeviceProfile.getHotseatGridRows(), mDeviceProfile.getHotseatGridColumns());
         }
         mModelWriter = mModel.getWriter(true, mCellPosMapper, this);
         updateFixedLandscape();
@@ -1252,9 +1255,24 @@ public class Launcher extends StatefulActivity<LauncherState>
         mDeferOverlayCallbacks = true;
     }
 
+    private void updateImmersiveMode(LauncherState state) {
+        WindowInsetsControllerCompat controller =
+                new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        controller.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        int systemBars = WindowInsetsCompat.Type.statusBars()
+                | WindowInsetsCompat.Type.navigationBars();
+        if (LauncherPrefs.IMMERSIVE_MODE.get(this) && state == NORMAL) {
+            controller.hide(systemBars);
+        } else {
+            controller.show(systemBars);
+        }
+    }
+
     @Override
     public void onStateSetStart(LauncherState state) {
         super.onStateSetStart(state);
+        updateImmersiveMode(state);
         if (mDeferOverlayCallbacks) {
             scheduleDeferredCheck();
         }
@@ -1347,6 +1365,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onResume() {
         TraceHelper.INSTANCE.beginSection(ON_RESUME_EVT);
         super.onResume();
+        updateImmersiveMode(mStateManager.getState());
 
         if (mIsReCreated) {
             mIsReCreated = false;

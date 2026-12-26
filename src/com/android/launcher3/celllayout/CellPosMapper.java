@@ -29,17 +29,33 @@ public class CellPosMapper {
 
     public static final CellPosMapper DEFAULT = new CellPosMapper(false, -1);
     private final boolean mHasVerticalHotseat;
-    private final int mNumOfHotseat;
+    private final int mHotseatRows;
+    private final int mHotseatColumns;
 
     public CellPosMapper(boolean hasVerticalHotseat, int numOfHotseat) {
+        this(hasVerticalHotseat, hasVerticalHotseat ? numOfHotseat : 1,
+                hasVerticalHotseat ? 1 : numOfHotseat);
+    }
+
+    public CellPosMapper(boolean hasVerticalHotseat, int hotseatRows, int hotseatColumns) {
         mHasVerticalHotseat = hasVerticalHotseat;
-        mNumOfHotseat = numOfHotseat;
+        mHotseatRows = hotseatRows;
+        mHotseatColumns = hotseatColumns;
     }
 
     /**
      * Maps the position in model to the position in view
      */
     public CellPos mapModelToPresenter(ItemInfo info) {
+        if (info.container == Favorites.CONTAINER_HOTSEAT
+                && info.screenId >= 0 && mHotseatRows > 0 && mHotseatColumns > 0) {
+            int cellX = mHasVerticalHotseat
+                    ? info.screenId / mHotseatRows : info.screenId % mHotseatColumns;
+            int cellY = mHasVerticalHotseat
+                    ? mHotseatRows - (info.screenId % mHotseatRows) - 1
+                    : mHotseatRows - (info.screenId / mHotseatColumns) - 1;
+            return new CellPos(cellX, cellY, info.screenId);
+        }
         return new CellPos(info.cellX, info.cellY, info.screenId);
     }
 
@@ -50,7 +66,8 @@ public class CellPosMapper {
             int container) {
         if (container == Favorites.CONTAINER_HOTSEAT) {
             presenterScreen = mHasVerticalHotseat
-                    ? mNumOfHotseat - presenterY - 1 : presenterX;
+                    ? presenterX * mHotseatRows + (mHotseatRows - presenterY - 1)
+                    : (mHotseatRows - presenterY - 1) * mHotseatColumns + presenterX;
         }
         return new CellPos(presenterX, presenterY, presenterScreen);
     }
@@ -63,7 +80,11 @@ public class CellPosMapper {
         private final int mColumnCount;
 
         public TwoPanelCellPosMapper(int columnCount) {
-            super(false, -1);
+            this(columnCount, 1, -1);
+        }
+
+        public TwoPanelCellPosMapper(int columnCount, int hotseatRows, int hotseatColumns) {
+            super(false, hotseatRows, hotseatColumns);
             mColumnCount = columnCount;
         }
 

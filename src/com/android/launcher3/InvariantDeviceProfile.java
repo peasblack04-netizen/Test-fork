@@ -26,6 +26,8 @@ import static com.android.launcher3.LauncherPrefs.GRID_NAME;
 import static com.android.launcher3.LauncherPrefs.GRID_WIDTH;
 import static com.android.launcher3.LauncherPrefs.DRAWER_GRID_WIDTH_OVERRIDE;
 import static com.android.launcher3.LauncherPrefs.DRAWER_PADDING;
+import static com.android.launcher3.LauncherPrefs.HOTSEAT_GRID_COLUMNS;
+import static com.android.launcher3.LauncherPrefs.HOTSEAT_GRID_ROWS;
 import static com.android.launcher3.LauncherPrefs.ICON_LABEL_SIZE;
 import static com.android.launcher3.LauncherPrefs.LABEL_VISIBILITY;
 import static com.android.launcher3.LauncherPrefs.ICON_SIZE;
@@ -199,6 +201,9 @@ public class InvariantDeviceProfile {
      * sizes that share the same DB.
      */
     public int numDatabaseHotseatIcons;
+    public int numHotseatRows;
+    public int numHotseatColumns;
+    public int numDatabaseHotseatCells;
 
     public float[] hotseatBarBottomSpace;
     public float[] hotseatQsbSpace;
@@ -309,6 +314,8 @@ public class InvariantDeviceProfile {
             } else if (GRID_WIDTH.getSharedPrefKey().equals(key) ||
                     GRID_HEIGHT.getSharedPrefKey().equals(key) ||
                     DRAWER_GRID_WIDTH_OVERRIDE.getSharedPrefKey().equals(key) ||
+                    HOTSEAT_GRID_ROWS.getSharedPrefKey().equals(key) ||
+                    HOTSEAT_GRID_COLUMNS.getSharedPrefKey().equals(key) ||
                     DRAWER_PADDING.getSharedPrefKey().equals(key) ||
                     ICON_SIZE.getSharedPrefKey().equals(key) ||
                     ICON_LABEL_SIZE.getSharedPrefKey().equals(key) ||
@@ -318,12 +325,12 @@ public class InvariantDeviceProfile {
             }
         };
         prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE,
-                GRID_WIDTH, GRID_HEIGHT, DRAWER_GRID_WIDTH_OVERRIDE, ICON_SIZE, ICON_LABEL_SIZE,
-                LABEL_VISIBILITY, DRAWER_PADDING);
+                GRID_WIDTH, GRID_HEIGHT, DRAWER_GRID_WIDTH_OVERRIDE, HOTSEAT_GRID_ROWS,
+                HOTSEAT_GRID_COLUMNS, ICON_SIZE, ICON_LABEL_SIZE, LABEL_VISIBILITY, DRAWER_PADDING);
         lifeCycle.addCloseable(() -> prefs.removeListener(prefListener,
                 FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, GRID_WIDTH, GRID_HEIGHT,
-                DRAWER_GRID_WIDTH_OVERRIDE, ICON_SIZE, ICON_LABEL_SIZE, LABEL_VISIBILITY,
-                DRAWER_PADDING));
+                DRAWER_GRID_WIDTH_OVERRIDE, HOTSEAT_GRID_ROWS, HOTSEAT_GRID_COLUMNS, ICON_SIZE,
+                ICON_LABEL_SIZE, LABEL_VISIBILITY, DRAWER_PADDING));
 
         SimpleBroadcastReceiver localeReceiver = new SimpleBroadcastReceiver(context,
                 MAIN_EXECUTOR, i -> onConfigChanged(context));
@@ -477,8 +484,11 @@ public class InvariantDeviceProfile {
         numRows = mPrefs.get(GRID_HEIGHT);
 
         // Dynamic hotseat and all apps columns based on width
-        numShownHotseatIcons = numColumns;
-        numDatabaseHotseatIcons = numColumns;
+        numHotseatRows = mPrefs.get(HOTSEAT_GRID_ROWS);
+        numHotseatColumns = mPrefs.get(HOTSEAT_GRID_COLUMNS);
+        numShownHotseatIcons = numHotseatColumns;
+        numDatabaseHotseatIcons = numHotseatColumns;
+        numDatabaseHotseatCells = numHotseatRows * numHotseatColumns;
         numAllAppsColumns = mPrefs.get(DRAWER_GRID_WIDTH_OVERRIDE);
         if (numAllAppsColumns == 0) numAllAppsColumns = numColumns;
         numDatabaseAllAppsColumns = numAllAppsColumns;
@@ -598,6 +608,7 @@ public class InvariantDeviceProfile {
     private Object[] toModelState() {
         return new Object[]{
                 numColumns, numRows, numSearchContainerColumns, numDatabaseHotseatIcons,
+                numHotseatRows, numHotseatColumns, numDatabaseHotseatCells,
                 iconBitmapSize, fillResIconDpi, numDatabaseAllAppsColumns, dbFile, mLocale};
     }
 

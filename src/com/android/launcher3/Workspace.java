@@ -1844,6 +1844,22 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public boolean acceptDrop(DragObject d) {
         // If it's an external drop (e.g. from All Apps), check if it should be accepted
         CellLayout dropTargetLayout = mDropToLayout;
+        boolean isWidget = d.dragInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+                || d.dragInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET;
+        if (mLauncher.isHotseatLayout(dropTargetLayout) && isWidget) {
+            if (d.dragSource == this) {
+                if (d.dragInfo.spanX != 1 || d.dragInfo.spanY != 1) {
+                    return false;
+                }
+            } else if (d.dragInfo instanceof PendingAddWidgetInfo) {
+                PendingAddWidgetInfo widgetInfo = (PendingAddWidgetInfo) d.dragInfo;
+                if (widgetInfo.minSpanX != 1 || widgetInfo.minSpanY != 1) {
+                    return false;
+                }
+            } else if (d.dragInfo.spanX != 1 || d.dragInfo.spanY != 1) {
+                return false;
+            }
+        }
         if (d.dragSource != this) {
             // Don't accept the drop if we're not over a valid drop target at time of drop
             if (dropTargetLayout == null) {
@@ -2867,6 +2883,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         final int container = mLauncher.isHotseatLayout(cellLayout)
                 ? LauncherSettings.Favorites.CONTAINER_HOTSEAT
                 : LauncherSettings.Favorites.CONTAINER_DESKTOP;
+        if (container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                && info instanceof PendingAddWidgetInfo) {
+            spanX = spanY = 1;
+            info.spanX = info.spanY = 1;
+        }
         final int screenId = getCellLayoutId(cellLayout);
         if (!mLauncher.isHotseatLayout(cellLayout)
                 && screenId != getScreenIdForPageIndex(mCurrentPage)

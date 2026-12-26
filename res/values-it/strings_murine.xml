@@ -2,6 +2,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="pref_group_grid_size_title">Dimensione griglia</string>
     <string name="pref_group_grid_size_desc">Modifica il numero di righe e colonne</string>
+    <string name="pref_dock_grid_size_title">Dimensione griglia dock</string>
+    <string name="pref_dock_grid_size_desc">Modifica il numero di righe e colonne del dock</string>
     <string name="pref_group_icon_scale_title">Scala icone</string>
     <string name="pref_group_icon_scale_desc">Modifica la scala delle icone e delle etichette</string>
     <string name="pref_group_qsb_transparency">Trasparenza</string>
@@ -40,6 +42,8 @@
     <string name="pref_label_ui_mode_night">Scuro</string>
     <string name="pref_label_grid_width">Larghezza griglia</string>
     <string name="pref_label_grid_height">Altezza griglia</string>
+    <string name="pref_label_dock_columns">Colonne dock</string>
+    <string name="pref_label_dock_rows">Righe dock</string>
     <string name="pref_label_icon_size">Dimensione icone (%)</string>
     <string name="pref_label_icon_label_size">Dimensione etichette (%)</string>
     <string name="pref_label_custom">Personalizzato</string>
@@ -86,6 +90,8 @@
 
     <string name="pref_lock_home_screen_title">Blocco schermata home</string>
     <string name="pref_lock_home_screen_summary">Impedisce di spostare icone e widget</string>
+    <string name="pref_immersive_mode_title">Modalità immersiva</string>
+    <string name="pref_immersive_mode_summary">Nasconde le barre di stato e di navigazione nella schermata home</string>
 
     <string name="pref_double_tap_to_sleep_title">Doppio tocco per bloccare</string>
     <string name="pref_double_tap_to_sleep_summary">Tocca due volte su uno spazio vuoto per bloccare lo schermo</string>

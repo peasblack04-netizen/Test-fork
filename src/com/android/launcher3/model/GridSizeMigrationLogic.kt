@@ -120,16 +120,24 @@ class GridSizeMigrationLogic {
                 val idsInUse = mutableListOf<Int>()
 
                 // Migrate hotseat.
-                migrateHotseat(
-                    srcDeviceState.numHotseat,
-                    destDeviceState.numHotseat,
+                val hotseatOverflow =
+                    migrateHotseat(
+                        srcDeviceState.numHotseat,
+                        destDeviceState.numHotseat,
+                        srcReader,
+                        destReader,
+                        target,
+                        idsInUse,
+                    )
+                // Migrate workspace.
+                migrateWorkspace(
                     srcReader,
                     destReader,
                     target,
+                    targetSize,
                     idsInUse,
+                    hotseatOverflow,
                 )
-                // Migrate workspace.
-                migrateWorkspace(srcReader, destReader, target, targetSize, idsInUse)
 
                 dropTable(t.db, TMP_TABLE)
                 t.commit()
@@ -165,7 +173,7 @@ class GridSizeMigrationLogic {
         destReader: DbReader,
         helper: DatabaseHelper,
         idsInUse: MutableList<Int>,
-    ) {
+    ): List<DbEntry> {
         val srcHotseatItems = srcReader.loadHotseatEntries()
         val dstHotseatItems = destReader.loadHotseatEntries()
 
@@ -204,7 +212,7 @@ class GridSizeMigrationLogic {
 
         val remainingDstHotseatItems = destReader.loadHotseatEntries()
 
-        placeHotseatItems(
+        return placeHotseatItems(
             itemsToBeAdded,
             remainingDstHotseatItems,
             destHotseatSize,
@@ -223,9 +231,9 @@ class GridSizeMigrationLogic {
         srcReader: DbReader,
         destReader: DbReader,
         idsInUse: MutableList<Int>,
-    ) {
+    ): List<DbEntry> {
         if (hotseatToBeAdded.isEmpty()) {
-            return
+            return emptyList()
         }
 
         idsInUse.addAll(dstHotseatItems.map { entry: DbEntry -> entry.id })
@@ -243,6 +251,8 @@ class GridSizeMigrationLogic {
                 idsInUse,
             )
         }
+        val placedIds = placementSolutionHotseat.map { it.id }.toHashSet()
+        return hotseatToBeAdded.filterNot { it.id in placedIds }
     }
 
     @VisibleForTesting
@@ -252,6 +262,7 @@ class GridSizeMigrationLogic {
         helper: DatabaseHelper,
         targetSize: Point,
         idsInUse: MutableList<Int>,
+        hotseatOverflow: List<DbEntry> = emptyList(),
     ) {
         val srcWorkspaceItems = srcReader.loadAllWorkspaceEntries()
 
@@ -259,7 +270,13 @@ class GridSizeMigrationLogic {
 
         val toBeRemoved = IntArray()
 
-        val workspaceToBeAdded = getItemsToBeAdded(srcWorkspaceItems, dstWorkspaceItems)
+        val workspaceToBeAdded =
+            getItemsToBeAdded(srcWorkspaceItems, dstWorkspaceItems).apply {
+                hotseatOverflow.forEach { entry ->
+                    entry.container = LauncherSettings.Favorites.CONTAINER_DESKTOP
+                    add(entry)
+                }
+            }
         toBeRemoved.addAll(getItemsToBeRemoved(srcWorkspaceItems, dstWorkspaceItems))
 
         if (DEBUG) {
@@ -476,14 +493,24 @@ class GridSizeMigrationLogic {
 
         for (i in occupied.indices) {
             if (!occupied[i] && remainingItemsToPlace.isNotEmpty()) {
-                val entry: DbEntry =
-                    remainingItemsToPlace.removeAt(0).apply {
-                        screenId = i
-                        // These values does not affect the item position, but we should set them
-                        // to something other than -1.
-                        cellX = i
-                        cellY = 0
+                val entry =
+                    remainingItemsToPlace.firstOrNull {
+                        it.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET ||
+                            (it.minSpanX <= 1 && it.minSpanY <= 1)
+                    } ?: break
+                remainingItemsToPlace.remove(entry)
+                entry.apply {
+                    screenId = i
+                    container = LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                    if (itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET) {
+                        spanX = 1
+                        spanY = 1
                     }
+                    // These values do not affect the item position, but we should set them to
+                    // something other than -1.
+                    cellX = i
+                    cellY = 0
+                }
                 placementSolution.add(entry)
                 occupied[entry.screenId] = true
             }

@@ -302,6 +302,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
 
         fun defaultGridWidth(isTablet: Boolean) = if (isTablet) 5 else 4
         fun defaultGridHeight(isTablet: Boolean) = if (isTablet) 6 else 5
+        fun defaultHotseatGridColumns(isTablet: Boolean) = if (isTablet) 6 else 5
 
         @JvmField
         val GRID_WIDTH = backedUpItem(SettingsHomeFragment.GRID_SIZE_WIDTH, Int::class.java) { c ->
@@ -313,6 +314,16 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
             val isTablet = c.resources.configuration.smallestScreenWidthDp >= WindowManagerProxy.MIN_TABLET_WIDTH
             defaultGridHeight(isTablet)
         }
+        @JvmField
+        val HOTSEAT_GRID_ROWS =
+            backedUpItem(SettingsHomeFragment.HOTSEAT_GRID_ROWS, 1)
+        @JvmField
+        val HOTSEAT_GRID_COLUMNS =
+            backedUpItem(SettingsHomeFragment.HOTSEAT_GRID_COLUMNS, Int::class.java) { c ->
+                val isTablet = c.resources.configuration.smallestScreenWidthDp
+                        >= WindowManagerProxy.MIN_TABLET_WIDTH
+                defaultHotseatGridColumns(isTablet)
+            }
         @JvmField
         val DRAWER_GRID_WIDTH_OVERRIDE = backedUpItem(SettingsDrawerFragment.GRID_SIZE_WIDTH_DRAWER_OVERRIDE, 0)
         @JvmField
@@ -348,6 +359,8 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
             backedUpItem(TASKBAR_PINNING_DESKTOP_MODE_KEY, true, EncryptionType.DEVICE_PROTECTED)
         @JvmField
         val LOCK_HOME_SCREEN = backedUpItem(SettingsHomeFragment.LOCK_HOME_SCREEN, false)
+        @JvmField
+        val IMMERSIVE_MODE = backedUpItem(SettingsHomeFragment.IMMERSIVE_MODE, false)
         @JvmField
         val GESTURE_DOUBLE_TAP_SLEEP =
             backedUpItem(SettingsHomeFragment.DOUBLE_TAP_TO_SLEEP, false)

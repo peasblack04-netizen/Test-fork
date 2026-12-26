@@ -2,6 +2,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="pref_group_grid_size_title">Grid size</string>
     <string name="pref_group_grid_size_desc">Change the number of rows and columns</string>
+    <string name="pref_dock_grid_size_title">Dock grid size</string>
+    <string name="pref_dock_grid_size_desc">Change the number of dock rows and columns</string>
     <string name="pref_group_icon_scale_title">Icon scale</string>
     <string name="pref_group_icon_scale_desc">Change the scale of icons and labels</string>
     <string name="pref_group_qsb_transparency">Transparency</string>
@@ -40,6 +42,8 @@
     <string name="pref_label_ui_mode_night">Dark</string>
     <string name="pref_label_grid_width">Grid width</string>
     <string name="pref_label_grid_height">Grid height</string>
+    <string name="pref_label_dock_columns">Dock columns</string>
+    <string name="pref_label_dock_rows">Dock rows</string>
     <string name="pref_label_icon_size">Icon size (%)</string>
     <string name="pref_label_icon_label_size">Label size (%)</string>
     <string name="pref_label_custom">Custom</string>
@@ -86,6 +90,8 @@
 
     <string name="pref_lock_home_screen_title">Lock home screen</string>
     <string name="pref_lock_home_screen_summary">Prevent moving icons and widgets</string>
+    <string name="pref_immersive_mode_title">Immersive mode</string>
+    <string name="pref_immersive_mode_summary">Hide the status and navigation bars on the home screen</string>
 
     <string name="pref_double_tap_to_sleep_title">Double tap to sleep</string>
     <string name="pref_double_tap_to_sleep_summary">Double tap on empty space to lock the screen</string>
